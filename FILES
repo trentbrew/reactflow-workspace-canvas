@@ -1,0 +1,94 @@
+/// components/resize-observer-error-suppressor.tsx
+export default function ResizeObserverErrorSuppressor() {
+  useEffect(() => {
+    const shouldIgnore = (msg: string) =>
+      typeof msg === "string" &&
+      (msg.includes("ResizeObserver loop completed with undelivered notifications.") ||
+        msg.includes("ResizeObserver loop limit exceeded"))
+
+    const onError = (e: ErrorEvent) => {
+      const msg = e?.message || ""
+      if (shouldIgnore(msg)) {
+        e.preventDefault?.()
+        e.stopImmediatePropagation?.()
+      }
+    }
+
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const r = e?.reason
+      const msg = (r && (r.message || String(r))) || ""
+      if (shouldIgnore(msg)) {
+        e.preventDefault?.()
+        e.stopImmediatePropagation?.()
+      }
+    }
+
+    const originalConsoleError = console.error
+    console.error = (...args: any[]) => {
+      try {
+        const text = args.map((a) => (typeof a === "string" ? a : a?.message || "")).join(" | ")
+        if (shouldIgnore(text)) return
+      } catch {}
+      originalConsoleError(...args)
+    }
+
+    // Use capture phase so we intercept before dev overlays
+    window.addEventListener("error", onError, { capture: true })
+    window.addEventListener("unhandledrejection", onRejection, { capture: true })
+
+    return () => {
+      window.removeEventListener("error", onError, { capture: true } as any)
+      window.removeEventListener("unhandledrejection", onRejection, { capture: true } as any)
+      console.error = originalConsoleError
+    }
+  }, [])
+
+  return null
+}
+
+// app/page.tsx
+function Canvas() {
+  return (
+    <main>
+      <ResizeObserverErrorSuppressor />
+      <ResizeObserverPatch />
+      {/* rest of code here */}
+    </main>
+  )
+}
+
+// components/sticky-note-node.tsx
+function StickyNoteNode() {
+  return (
+    <div style={{ contain: "layout paint" }}>
+      {/* rest of code here */}
+    </div>
+  )
+}
+
+// components/image-node.tsx
+function ImageNode() {
+  return (
+    <div style={{ contain: "layout paint" }}>
+      {/* rest of code here */}
+    </div>
+  )
+}
+
+// components/video-node.tsx
+function VideoNode() {
+  return (
+    <div style={{ contain: "layout paint" }}>
+      {/* rest of code here */}
+    </div>
+  )
+}
+
+// components/table-node.tsx
+function TableNode() {
+  return (
+    <div style={{ contain: "layout paint" }}>
+      {/* rest of code here */}
+    </div>
+  )
+}
